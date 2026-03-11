@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # FastAPI Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: lpr-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - VIDEO_SOURCE=0
+      - DATABASE_PATH=/app/lpr_database.db
+    volumes:
+      - /dev/video0:/dev/video0  # Linux camera device
+      - ./backend/models:/app/models  # Persist model cache
+    command: python main.py
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: lpr-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    command: npm run dev
+    environment:
+      - VITE_API_URL=http://localhost:8000
+
+volumes:
+  models:
